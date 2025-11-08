@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabito NFT – Colección Inspiradora UTADEO</title>
+<style>
+:root{
+  --brand:#00558F;
+  --brand-2:#00A9A4;
+  --brand-3:#A0CFEB;
+  --bg:#f8fafc;
+  --ink:#0f172a;
+  --line:#e5e7eb;
+}
+*{box-sizing:border-box;}
+body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
+header{background:linear-gradient(90deg,var(--brand) 0%,var(--brand-2) 100%);color:#fff;padding:16px 20px;text-align:center;}
+h1{margin:0;font-size:1.4rem;}
+main{padding:20px;max-width:900px;margin:auto;}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:20px;}
+label{display:block;margin-top:10px;font-weight:600;}
+input,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;margin-top:4px;font-size:14px;}
+button{margin-top:12px;background:var(--brand);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;}
+button:hover{background:var(--brand-2);}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px;}
+.card{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.05);}
+.card img{width:100%;height:180px;object-fit:cover;}
+.card-content{padding:10px;}
+small{color:#64748b;font-size:12px;}
+.qr{margin-top:6px;text-align:center;}
+hr{border:none;border-top:1px solid var(--line);margin:12px 0;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐢 Colección NFT Educativa – Cabito UTADEO</h1>
+  <p>Versión digital de la mascota con frases inspiradoras y logros de estudiantes</p>
+</header>
+
+<main>
+<section>
+  <h2>🎓 Crear NFT Inspirador</h2>
+  <label>Nombre del estudiante</label>
+  <input id="nombre" placeholder="Ej: Ana Gómez">
+  <label>Frase o logro</label>
+  <textarea id="frase" rows="2" placeholder="Ej: 'Aprender es mi superpoder'"></textarea>
+  <button onclick="mintNFT()">✨ Mintear NFT</button>
+</section>
+
+<section>
+  <h2>🖼️ Galería de NFTs locales</h2>
+  <div id="gallery" class="grid"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script>
+const IMG_URL = "https://www.utadeo.edu.co/sites/tadeo/files/collections/node/gallery/field_image/ganadoras_visteacabito9r8a1486_cv2.jpg";
+const LSK = "cabito_nft_utadeo_v1";
+let nfts = JSON.parse(localStorage.getItem(LSK)||"[]");
+
+function save(){localStorage.setItem(LSK,JSON.stringify(nfts));}
+
+async function sha256Hex(str){
+  const buf = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+
+async function mintNFT(){
+  const nombre = document.getElementById("nombre").value.trim();
+  const frase = document.getElementById("frase").value.trim();
+  if(!nombre || !frase){alert("Completa todos los campos.");return;}
+  const id = "NFT-" + Math.random().toString(36).slice(2,8).toUpperCase();
+  const fecha = new Date().toLocaleString();
+  const meta = {id,nombre,frase,fecha,img:IMG_URL};
+  meta.hash = await sha256Hex(JSON.stringify(meta));
+  nfts.push(meta);
+  save();
+  renderGallery();
+  document.getElementById("nombre").value="";
+  document.getElementById("frase").value="";
+}
+
+function renderGallery(){
+  const g = document.getElementById("gallery");
+  if(!nfts.length){g.innerHTML="<p><em>No hay NFTs creados aún.</em></p>";return;}
+  g.innerHTML = nfts.slice().reverse().map(n=>`
+    <div class="card">
+      <img src="${n.img}" alt="Cabito UTADEO">
+      <div class="card-content">
+        <strong>${n.nombre}</strong><br>
+        <q>${n.frase}</q><br>
+        <small>${n.fecha}</small>
+        <hr>
+        <small>ID: ${n.id}</small><br>
+        <small>Hash: ${n.hash.slice(0,20)}...</small>
+        <div class="qr"><canvas id="qr-${n.id}"></canvas></div>
+      </div>
+    </div>
+  `).join("");
+  nfts.forEach(n=>{
+    const qr = new QRious({
+      element:document.getElementById(`qr-${n.id}`),
+      value:`data:text/json,${encodeURIComponent(JSON.stringify(n,null,2))}`,
+      size:80
+    });
+  });
+}
+renderGallery();
+</script>
+</body>
+</html>
